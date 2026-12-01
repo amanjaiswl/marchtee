@@ -166,14 +166,4 @@ tests/                  unit tests (stats, guardrails, policy) + end-to-end + da
 - **Policy assumptions.** The 14-day window, final-sale exclusion and one pickup attempt come from marchtee.com. The 90-day defect window and refund timelines are **assumptions**, clearly marked in `policy.py`.
 - **Phone matching.** When there is no order number, linking by phone picks the best matching item from the customer's last three orders. This is the main source of wrong-lot links.
 - **Next:** photo understanding (shrinkage and pilling photos are common), a WhatsApp Business API bridge, a weekly factory scorecard per dye house and fabric supplier, and a feedback loop where human corrections become new few-shot examples and eval cases.
-
-## 60-second demo video script
-
-| Time | Screen | Voice-over |
-|---|---|---|
-| 0:00–0:08 | Inbox, scrolling raw Hinglish and WhatsApp messages | "March gets hundreds of messages like these. Someone reads every one, and quality patterns get noticed weeks late." |
-| 0:08–0:18 | Today page → **Simulate new messages** → **Run now**, live log streaming | "Lot Watch runs every morning. Gemini Flash reads each message, then plain SQL traces it to the exact production lot." |
-| 0:18–0:32 | Incident page for HCR-L14: red bar among sibling lots, lot facts | "Statistics, not the LLM, flag that lot HCR-L14 has 12× the normal shrinkage rate. Same dye house as the healthy lots, but the first on a new knit batch with a shortened compaction run, and 188 units are still in the warehouse." |
-| 0:32–0:42 | Likely causes and the factory QC note → edit → **Approve** | "The model ranks likely causes and drafts the note to the Tiruppur factory. Nothing goes out without a human click." |
-| 0:42–0:50 | Inbox ticket: policy box and drafted reply | "Refund or exchange is decided by rules from the return policy. The LLM only writes the reply." |
-| 0:50–0:60 | AI quality page: pipeline vs rules baseline, planted issues found, decoy ignored | "And it's measured: accuracy against ground truth, the courier-delay decoy ignored, and under two cents a day to run." |
+  
