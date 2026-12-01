@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block body %}
+<div class="row">
+  <div>
+    <h1>Good morning. Here's what needs you today.</h1>
+    <p class="sub">Every customer message gets read, linked to the exact production lot it came from, and checked for patterns. You only review what matters.</p>
+  </div>
+</div>
+
+<div class="grid g5">
+  <div class="card kpi"><div class="l">Unread messages</div><div class="v">{{ kpi.unread }}</div>
+    <div class="h">{{ kpi.open_tickets }} open conversations</div></div>
+  <div class="card kpi"><div class="l">Auto-triaged</div>
+    <div class="v">{{ ((kpi.auto_ok / kpi.triaged) if kpi.triaged else None) | pct(0) }}</div>
+    <div class="h">{{ kpi.triaged - kpi.auto_ok }} sent to human review</div></div>
+  <div class="card kpi"><div class="l">Traced to a lot</div>
+    <div class="v">{{ ((kpi.linked / kpi.triaged) if kpi.triaged else None) | pct(0) }}</div>
+    <div class="h">order → SKU → production lot</div></div>
+  <div class="card kpi"><div class="l">Open incidents</div><div class="v" style="color:var(--bad)">{{ kpi.open_incidents }}</div>
+    <div class="h">factory follow-up needed</div></div>
+  <div class="card kpi"><div class="l">Drafts to approve</div><div class="v">{{ kpi.pending_drafts }}</div>
+    <div class="h">{{ kpi.queued }} approved &amp; queued</div></div>
+</div>
+
+<div class="grid g-side" style="margin-top:16px">
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Quality incidents</h2><span class="spacer"></span><a href="/incidents">All incidents →</a></div>
+    {% if not incidents %}<p class="muted">No open incidents. Run the pipeline to analyse new messages.</p>{% endif %}
+    {% for i in incidents %}
+    <div class="inc">
+      <div class="lift">{{ '%.1f' % i.lift }}×<small>vs baseline</small></div>
+      <div style="flex:1">
+        <a href="/incidents/{{ i.id }}"><strong>{{ (i.brief or {}).get('headline') or (CATEGORIES[i.category] ~ ' in ' ~ (i.lot_code or i.style_name)) }}</strong></a>
+        <div class="row small muted" style="margin-top:4px">
+          <span class="chip qc">{{ CATEGORIES[i.category] }}</span>
+          <span>{{ i.lot_code or i.style_name }}{% if i.colour %} · {{ i.colour }}{% endif %}{% if i.size %} · size {{ i.size }}{% endif %}</span>
+          <span>{{ i.issues }} complaints / {{ i.units }} units</span>
+          <span class="chip {{ 'grey' if i.status != 'open' else 'bad' }}">{{ i.status }}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% if ops %}
+    <div class="banner" style="margin:12px 0 0">
+      <strong>Ops signal, not a product issue:</strong> {{ ops.last7 }} delivery-delay complaints in the last 7 days
+      (usual: ~{{ ops.weekly_avg }}/week). Routed to logistics; not raised with the factory.
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Daily run</h2>
+    <p class="small muted" style="margin-top:-6px">Reads new messages → links each to its lot → detects spikes → drafts factory notes &amp; replies. Runs every morning on cron; press to run now.</p>
+    <div class="row">
+      <button id="run-btn" class="btn primary" onclick="startRun()" {{ 'disabled' if running }}>{{ 'Running…' if running else 'Run now' }}</button>
+      <button id="inject-btn" class="btn" onclick="injectMessages()" title="Demo: simulate new customer messages">Simulate new messages</button>
+    </div>
+    <div id="run-log" class="log"></div>
+    {% if last_run %}
+    <p class="small muted">Last run #{{ last_run.id }} · {{ last_run.stats.get('tickets', 0) }} messages ·
+      {{ last_run.stats.get('llm_calls', 0) }} LLM calls · ~${{ '%.4f' % last_run.stats.get('cost_usd', 0) }} ·
+      {{ last_run.stats.get('seconds', 0) }}s · <span class="chip {{ 'ok' if last_run.status == 'ok' else 'bad' }}">{{ last_run.status }}</span></p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>Messages per week</h2>
+    <div class="chart-box"><canvas id="weekly"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Last 7 days by issue</h2>
+    {% set top = (by_cat[0].n if by_cat else 1) %}
+    <table>
+      {% for c in by_cat %}
+      <tr><td style="width:46%">{{ CATEGORIES[c.category] }} {% if c.category in QC %}<span class="chip qc">QC</span>{% endif %}</td>
+        <td><div class="bar"><span style="width:{{ 100 * c.n / top }}%"></span></div></td>
+        <td class="num" style="width:40px">{{ c.n }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const weekly = {{ weekly | tojson_safe }};
+new Chart(document.getElementById("weekly"), {
+  type: "bar",
+  data: {
+    labels: weekly.map(w => new Date(w.wk).toLocaleDateString("en-IN", {day: "numeric", month: "short"})),
+    datasets: [
+      {label: "Product quality (QC)", data: weekly.map(w => w.qc), backgroundColor: cssVar("--warn")},
+      {label: "Service & ops", data: weekly.map(w => w.service), backgroundColor: cssVar("--accent")},
+    ],
+  },
+  options: {maintainAspectRatio: false, scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true}},
+            plugins: {legend: {position: "bottom"}}},
+});
+</script>
+{% endblock %}

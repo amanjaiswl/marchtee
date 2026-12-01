@@ -613,11 +613,12 @@ wheels = [
 [[package]]
 name = "lotwatch"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },
     { name = "jinja2" },
+    { name = "pgserver" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -629,7 +630,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
-    { name = "pgserver" },
     { name = "pytest" },
 ]
 
@@ -638,6 +638,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "google-genai", specifier = ">=3.6.1" },
     { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "pgserver", specifier = ">=0.1.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.9" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
@@ -649,7 +650,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "pgserver", specifier = ">=0.1.4" },
     { name = "pytest", specifier = ">=9.2.0" },
 ]
 

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Incident #{{ inc.id }}{% endblock %}
+{% block body %}
+{% set b = inc.brief or {} %}
+<p class="small"><a href="/incidents">← Incidents</a></p>
+<div class="row">
+  <h1>{{ b.get('headline') or CATEGORIES[inc.category] }}</h1>
+  <span class="chip {{ b.get('severity', 'medium') }}">{{ b.get('severity', '–') }} severity</span>
+  <span class="spacer"></span>
+  <form method="post" action="/incidents/{{ inc.id }}/status" class="row">
+    {% for s in ['open', 'acknowledged', 'resolved'] %}
+    <button class="btn {{ 'primary' if inc.status == s }}" name="status" value="{{ s }}">{{ s|capitalize }}</button>
+    {% endfor %}
+  </form>
+</div>
+<p class="sub">{{ b.get('what_customers_report', '') }}</p>
+
+<div class="grid g5">
+  <div class="card kpi"><div class="l">Complaints</div><div class="v">{{ inc.issues }}</div><div class="h">of {{ inc.units }} units shipped</div></div>
+  <div class="card kpi"><div class="l">Complaint rate</div><div class="v">{{ inc.rate | pct(1) }}</div><div class="h">baseline {{ inc.baseline | pct(2) }}</div></div>
+  <div class="card kpi"><div class="l">Lift</div><div class="v" style="color:var(--bad)">{{ '%.1f' % inc.lift }}×</div><div class="h">vs same style, other production</div></div>
+  <div class="card kpi"><div class="l">Chance it's noise</div><div class="v">{{ '%.0e' % inc.p_value }}</div><div class="h">Poisson tail test</div></div>
+  <div class="card kpi"><div class="l">Scope</div><div class="v" style="font-size:18px">{{ inc.lot_code or inc.style_name }}</div>
+    <div class="h">{{ inc.scope.replace('_', ' × ') }}{% if inc.colour %} · {{ inc.colour }}{% endif %}{% if inc.size %} · size {{ inc.size }}{% endif %}</div></div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ CATEGORIES[inc.category] }} rate by production lot ({{ inc.style_name }})</h2>
+    <div class="chart-box"><canvas id="lots"></canvas></div>
+    <p class="small muted">Complaints per 100 units shipped. The flagged lot is highlighted.</p>
+  </div>
+  <div class="card">
+    <h2>Lot facts</h2>
+    {% if ctx.lot_facts %}
+    {% set L = ctx.lot_facts %}
+    <dl class="kv">
+      <dt>Lot</dt><dd><strong>{{ L.lot_code }}</strong></dd>
+      <dt>Cut date</dt><dd>{{ L.cut_date }}</dd>
+      <dt>Fabric batch</dt><dd>{{ L.fabric_batch }}</dd>
+      <dt>Dye house</dt><dd>{{ L.dye_house }}</dd>
+      <dt>Unit</dt><dd>{{ L.unit }}</dd>
+      <dt>Production notes</dt><dd>{{ L.notes or '–' }}</dd>
+      <dt>Produced / sold</dt><dd>{{ L.produced }} / {{ L.sold }}</dd>
+      <dt>Still in warehouse</dt><dd><strong style="color:var(--bad)">{{ L.unsold_in_warehouse }} units</strong> (can still be held)</dd>
+    </dl>
+    {% else %}
+    <p class="muted">Style-level incident across lots. See the chart and the hypotheses.</p>
+    {% endif %}
+    <h3 style="margin-top:16px">Complaints by size / colour</h3>
+    <div class="row">{% for d in ctx.complaints_by_size_colour %}<span class="chip grey">{{ d.size }} · {{ d.colour }} · {{ d.n }}</span>{% endfor %}</div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>Likely causes <span class="small muted">({{ b.get('model', '') }})</span></h2>
+    {% for h in b.get('hypotheses', []) %}
+    <div class="hyp">
+      <div class="row"><strong>{{ loop.index }}. {{ h.cause }}</strong><span class="chip {{ {'high':'bad','medium':'medium','low':'grey'}[h.likelihood] }}">{{ h.likelihood }}</span></div>
+      <div class="small" style="margin-top:4px">{{ h.evidence }}</div>
+      <div class="small muted" style="margin-top:4px"><strong>Verify:</strong> {{ h.how_to_verify }}</div>
+    </div>
+    {% endfor %}
+    <h3 style="margin-top:16px">Recommended actions</h3>
+    <table>
+      {% for a in b.get('actions', []) %}
+      <tr><td>{{ a.action }}</td><td><span class="chip grey">{{ a.owner }}</span></td>
+        <td><span class="chip {{ 'bad' if a.urgency == 'today' else 'medium' if a.urgency == 'this_week' else 'grey' }}">{{ a.urgency.replace('_', ' ') }}</span></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Note to the factory</h2>
+    {% if note %}{% with d = note %}{% include "_draft.html" %}{% endwith %}{% else %}<p class="muted">No draft yet.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>What customers said ({{ tickets | length }})</h2>
+  <table>
+    <tr><th>Date</th><th>Message</th><th>Size · colour</th><th>Ask</th></tr>
+    {% for t in tickets[:40] %}
+    <tr><td class="small muted" style="white-space:nowrap">{{ t.created_at.strftime('%d %b') }}</td>
+      <td><a href="/inbox?view=all&ticket={{ t.id }}" style="color:inherit">{{ t.raw_text | highlight(t.evidence) }}</a></td>
+      <td class="small">{{ t.size }} · {{ t.colour }}</td>
+      <td><span class="chip grey">{{ t.customer_ask }}</span></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sib = {{ ctx.sibling_lots_same_style | tojson_safe }};
+const flagged = {{ (inc.lot_code or '') | tojson_safe }};
+new Chart(document.getElementById("lots"), {
+  type: "bar",
+  data: {labels: sib.map(s => s.lot_code),
+         datasets: [{label: "complaints per 100 units", data: sib.map(s => s.rate_pct),
+                     backgroundColor: sib.map(s => s.lot_code === flagged ? cssVar("--bad") : cssVar("--accent"))}]},
+  options: {maintainAspectRatio: false, plugins: {legend: {display: false},
+            tooltip: {callbacks: {afterLabel: (c) => `${sib[c.dataIndex].issues} of ${sib[c.dataIndex].units} units · ${sib[c.dataIndex].dye_house}`}}},
+            scales: {x: {grid: {display: false}}}},
+});
+</script>
+{% endblock %}

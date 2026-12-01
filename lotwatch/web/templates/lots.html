@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Lots{% endblock %}
+{% block body %}
+<h1>Production lots</h1>
+<p class="sub">Complaints per 100 units shipped, by lot and issue. Darker means worse; outlined cells have an open incident. This is the view a QC lead would otherwise rebuild in Excel every week.</p>
+<div class="card" style="overflow-x:auto">
+  <table class="heat">
+    <tr><th>Lot</th><th>Style</th><th>Dye house</th><th class="num">Units</th>
+      {% for c in cats %}<th style="text-align:center">{{ CATEGORIES[c] }}</th>{% endfor %}</tr>
+    {% for r in rows %}
+    <tr>
+      <td style="text-align:left" title="{{ r.notes or '' }}"><strong>{{ r.lot_code }}</strong>{% if r.notes %} <span class="muted">*</span>{% endif %}</td>
+      <td style="text-align:left">{{ r.style_name }}</td>
+      <td style="text-align:left" class="small muted">{{ r.dye_house.split(' (')[0] }}</td>
+      <td class="num">{{ r.units }}</td>
+      {% for c in cats %}
+      {% set v = r.rates[c] %}
+      {% set a = (v / max_rate) if max_rate else 0 %}
+      <td class="{{ 'flag' if (r.id, c) in flagged }}"
+          style="background: color-mix(in srgb, var(--bad) {{ (a * 85) | round(0) }}%, transparent); {{ 'color: white;' if a > 0.55 }}">
+        {{ '%.1f' % (100 * v) if v else '·' }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="small muted">* lot has production notes (hover to read).</p>
+</div>
+{% endblock %}

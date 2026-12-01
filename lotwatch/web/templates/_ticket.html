@@ -1,0 +1,53 @@
+{% set t = detail.t %}
+<div class="card">
+  <div class="row small muted">
+    <span>{{ t.ext_id }}</span><span>·</span><span>{{ t.channel.replace('_', ' ') }}</span><span>·</span>
+    <span>{{ t.created_at.strftime('%d %b %Y, %H:%M') }}</span><span class="spacer"></span>
+    <span>{{ t.customer_name }}{% if t.phone %} · {{ t.phone }}{% endif %}</span>
+  </div>
+  <div class="message" style="margin-top:10px">{{ t.raw_text | highlight(t.evidence) }}</div>
+
+  {% if t.category %}
+  <div class="grid g2" style="margin-top:16px">
+    <div>
+      <h3>What the model read</h3>
+      <dl class="kv">
+        <dt>Issue</dt><dd><span class="chip {{ 'qc' if t.category in QC else '' }}">{{ CATEGORIES[t.category] }}</span> <span class="chip {{ t.severity }}">{{ t.severity }}</span></dd>
+        <dt>Customer wants</dt><dd>{{ ASKS[t.customer_ask] }}</dd>
+        <dt>Summary</dt><dd>{{ t.summary_en }}</dd>
+        <dt>Mentions</dt><dd class="small">{{ t.style_code }} · {{ t.colour }} · {{ t.size }} · {{ t.language }}</dd>
+        <dt>Confidence</dt><dd>{{ '%.0f' % (100 * t.confidence) }}% {% if t.needs_review %}<span class="chip bad">needs human review</span>{% endif %}</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Traced to (deterministic)</h3>
+      <dl class="kv">
+        <dt>Order</dt><dd>{{ t.linked_order or '–' }} {% if t.city %}<span class="small muted">· {{ t.city }}</span>{% endif %}</dd>
+        <dt>Product</dt><dd>{% if t.style_name %}{{ t.style_name }} · {{ t.sku_colour }} · {{ t.sku_size }}{% else %}–{% endif %}</dd>
+        <dt>Production lot</dt><dd>{% if t.lot_code %}<strong>{{ t.lot_code }}</strong>{% else %}<span class="muted">unknown</span>{% endif %}</dd>
+        <dt>Matched via</dt><dd class="small">{{ (t.resolve_method or '–').replace('_', ' ') }}</dd>
+        <dt>Delivered</dt><dd>{{ t.delivered_at.strftime('%d %b') if t.delivered_at else '–' }}{% if t.final_sale %} <span class="chip bad">final sale</span>{% endif %}</dd>
+      </dl>
+      {% for i in detail.incidents %}
+      <p style="margin:10px 0 0"><a href="/incidents/{{ i.id }}">Part of incident #{{ i.id }}: {{ CATEGORIES[i.category] }} in {{ i.lot_code or i.style_name }} →</a></p>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Not processed yet. It will be picked up on the next run.</p>
+  {% endif %}
+
+  {% if detail.reply %}
+  {% set p = detail.reply.policy or {} %}
+  <h3 style="margin-top:20px">Policy decision (rules, not AI)</h3>
+  <div class="policy {{ '' if p.get('eligible') else 'no' }}">
+    <strong>{{ (p.get('offer') or '').replace('_', ' ') | capitalize }}</strong>. {{ p.get('reason', '') }}
+    {% if p.get('facts', {}).get('days_since_delivery') is not none %}<span class="small muted"> · {{ p.facts.days_since_delivery }} days since delivery</span>{% endif %}
+    {% if p.get('needs_human') %}<span class="chip bad">needs a human</span>{% endif %}
+  </div>
+  <h3 style="margin-top:16px">Drafted reply</h3>
+  {% with d = detail.reply %}{% include "_draft.html" %}{% endwith %}
+  {% elif t.status == 'closed' %}
+  <p class="small muted" style="margin-top:16px">Historical conversation (already closed). Used for pattern detection only.</p>
+  {% endif %}
+</div>

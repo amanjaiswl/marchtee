@@ -1,0 +1,20 @@
+<div id="draft-{{ d.id }}">
+  {% if d.subject %}<div class="small muted">To: {{ d.recipient }} · Subject: <strong>{{ d.subject }}</strong></div>{% else %}<div class="small muted">To: {{ d.recipient }}</div>{% endif %}
+  {% if d.status == 'draft' %}
+  <form hx-post="/drafts/{{ d.id }}/approve" hx-target="#draft-{{ d.id }}" hx-swap="outerHTML" style="margin-top:8px">
+    <textarea name="body">{{ d.body }}</textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ok" type="submit">Approve &amp; queue</button>
+      <button class="btn" type="button" hx-post="/drafts/{{ d.id }}/reject" hx-target="#draft-{{ d.id }}" hx-swap="outerHTML">Reject</button>
+      <span class="small muted">Nothing is sent without approval. Edit freely.</span>
+    </div>
+  </form>
+  {% else %}
+  <div class="message" style="white-space:pre-wrap;margin-top:8px;font-size:14px">{{ d.edited_body or d.body }}</div>
+  <div class="row" style="margin-top:8px">
+    <span class="chip {{ 'ok' if d.status == 'approved' else 'grey' }}">{{ d.status }}{% if d.edited_body %} (edited){% endif %}</span>
+    {% if d.status == 'approved' %}<span class="small muted">Queued in outbox</span>{% endif %}
+    <button class="btn" hx-post="/drafts/{{ d.id }}/reopen" hx-target="#draft-{{ d.id }}" hx-swap="outerHTML">Undo</button>
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block body %}
+<h1>Inbox</h1>
+<p class="sub">Return forms, WhatsApp, email and reviews: read, classified and linked to orders and lots. Replies are drafted within the return policy and wait for approval.</p>
+<div class="tabs">
+  {% for key, label in [('open', 'Open'), ('review', 'Needs review'), ('qc', 'Product quality'), ('all', 'All')] %}
+  <a href="/inbox?view={{ key }}" class="{{ 'on' if view == key }}">{{ label }} · {{ counts[key] }}</a>
+  {% endfor %}
+</div>
+<div class="inbox">
+  <div class="card tlist">
+    {% for r in rows %}
+    <a class="titem {{ 'on' if r.id == selected }}" href="/inbox?view={{ view }}&ticket={{ r.id }}"
+       hx-get="/inbox/{{ r.id }}" hx-target="#detail" hx-push-url="/inbox?view={{ view }}&ticket={{ r.id }}"
+       onclick="document.querySelectorAll('.titem.on').forEach(e=>e.classList.remove('on'));this.classList.add('on')">
+      <div class="row small">
+        <strong style="color:var(--ink)">{{ r.customer_name or 'Unknown' }}</strong>
+        <span class="muted">{{ r.channel.replace('_', ' ') }}</span>
+        <span class="spacer"></span>
+        <span class="muted">{{ r.created_at.strftime('%d %b %H:%M') }}</span>
+      </div>
+      <div class="msg">{{ r.raw_text }}</div>
+      <div class="row" style="margin-top:6px">
+        {% if r.category %}<span class="chip {{ 'qc' if r.category in QC else '' }}">{{ CATEGORIES[r.category] }}</span>{% else %}<span class="chip grey">unread</span>{% endif %}
+        {% if r.needs_review %}<span class="chip bad">review</span>{% endif %}
+        {% if r.draft_status %}<span class="chip {{ 'ok' if r.draft_status == 'approved' else 'grey' }}">reply {{ r.draft_status }}</span>{% endif %}
+      </div>
+    </a>
+    {% else %}
+    <p class="muted" style="padding:16px">Nothing here.</p>
+    {% endfor %}
+  </div>
+  <div id="detail">{% if detail %}{% include "_ticket.html" %}{% endif %}</div>
+</div>
+{% endblock %}

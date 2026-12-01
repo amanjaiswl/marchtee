@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lot Watch{% endblock %} · March Quality</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">Lot Watch<small>Quality &amp; returns loop</small></div>
+    <nav>
+      <a href="/" class="{{ 'on' if active == 'today' }}">Today</a>
+      <a href="/incidents" class="{{ 'on' if active in ('incidents', 'incident') }}">Incidents</a>
+      <a href="/inbox" class="{{ 'on' if active == 'inbox' }}">Inbox</a>
+      <a href="/lots" class="{{ 'on' if active == 'lots' }}">Lots</a>
+      <a href="/quality" class="{{ 'on' if active == 'quality' }}">AI quality</a>
+    </nav>
+    <div class="foot">
+      Model: <code>{{ llm_model }}</code><br>
+      Data as of {{ settings.as_of.strftime('%d %b %Y') }}<br>
+      Demo prototype · synthetic data
+    </div>
+  </aside>
+  <main>{% block body %}{% endblock %}</main>
+</div>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Incidents{% endblock %}
+{% block body %}
+<h1>Quality incidents</h1>
+<p class="sub">Raised only when a complaint rate is statistically abnormal (≥{{ settings.min_issues }} complaints, ≥{{ settings.min_lift }}× the style's other production, p ≤ {{ settings.max_p_value }}). Each one is explained and comes with a draft note to the factory.</p>
+<div class="card">
+  <table>
+    <tr><th>Incident</th><th>Where</th><th class="num">Complaints</th><th class="num">Rate</th><th class="num">Lift</th><th class="num">p</th><th>Factory note</th><th>Status</th></tr>
+    {% for i in rows %}
+    <tr>
+      <td><a href="/incidents/{{ i.id }}"><strong>{{ (i.brief or {}).get('headline') or CATEGORIES[i.category] }}</strong></a><br>
+        <span class="chip qc">{{ CATEGORIES[i.category] }}</span></td>
+      <td>{{ i.lot_code or i.style_name }}{% if i.colour %}<br><span class="small muted">{{ i.colour }}</span>{% endif %}{% if i.size %}<br><span class="small muted">size {{ i.size }}</span>{% endif %}</td>
+      <td class="num">{{ i.issues }} / {{ i.units }}</td>
+      <td class="num">{{ i.rate | pct(1) }}<br><span class="small muted">vs {{ i.baseline | pct(2) }}</span></td>
+      <td class="num"><strong>{{ '%.1f' % i.lift }}×</strong></td>
+      <td class="num small">{{ '%.0e' % i.p_value }}</td>
+      <td><span class="chip {{ 'ok' if i.note_status == 'approved' else 'grey' }}">{{ i.note_status or '–' }}</span></td>
+      <td><span class="chip {{ 'bad' if i.status == 'open' else 'grey' }}">{{ i.status }}</span></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="muted">No incidents yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

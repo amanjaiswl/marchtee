@@ -1,0 +1,29 @@
+{
+  "planted": [
+    {
+      "name": "Heavy Crew lot HCR-L14 shrinking after wash",
+      "category": "shrinkage",
+      "lot": "HCR-L14"
+    },
+    {
+      "name": "Hammo Lite size L runs small from new pattern (HML-L09, HML-L10)",
+      "category": "fit_runs_small",
+      "style": "HML",
+      "size": "L",
+      "lots": [
+        "HML-L09",
+        "HML-L10"
+      ]
+    },
+    {
+      "name": "Classic Crew midnight navy bleeding in lot CCS-L07",
+      "category": "colour_issue",
+      "lot": "CCS-L07",
+      "colour": "midnight navy"
+    }
+  ],
+  "decoy": {
+    "name": "Courier delay surge 15-22 Nov",
+    "category": "delivery_delay"
+  }
+}
