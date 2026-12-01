@@ -281,11 +281,11 @@ def lots(request: Request):
         "   where e.lot_id=l.id group by 1) x), '{}'::jsonb) as issues"
         " from production_lots l join styles st on st.id=l.style_id order by st.id, l.cut_date")
     flagged = {(r["lot_id"], r["category"]) for r in q("select lot_id, category from incidents where lot_id is not null")}
-    max_rate = 0.0
     for r in rows:
         r["rates"] = {c: (r["issues"].get(c, 0) / r["units"] if r["units"] else 0) for c in cats}
-        max_rate = max(max_rate, *r["rates"].values())
-    return render(request, "lots.html", rows=rows, cats=cats, flagged=flagged, max_rate=max_rate or 1)
+    # Normalise colour per column: each issue type has its own natural base rate.
+    col_max = {c: max((r["rates"][c] for r in rows), default=0) or 1 for c in cats}
+    return render(request, "lots.html", rows=rows, cats=cats, flagged=flagged, col_max=col_max)
 
 
 @app.get("/quality", response_class=HTMLResponse)

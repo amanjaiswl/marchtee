@@ -6,6 +6,7 @@
   lotwatch serve       # dashboard on http://127.0.0.1:8000
   lotwatch reset-runs  # forget pipeline outputs, keep data + LLM cache
   lotwatch models      # list Gemini models available to your key
+  lotwatch paraphrase  # one-off: Gemini rewrites synthetic tickets to sound less templated
 """
 
 import argparse
@@ -25,6 +26,7 @@ def main() -> None:
     srv.add_argument("--port", type=int, default=8000)
     sub.add_parser("reset-runs")
     sub.add_parser("models")
+    sub.add_parser("paraphrase")
     args = ap.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 
@@ -53,6 +55,10 @@ def main() -> None:
     elif args.cmd == "reset-runs":
         db.reset_pipeline_outputs()
         print("pipeline outputs cleared")
+    elif args.cmd == "paraphrase":
+        from . import paraphrase
+
+        print(f"{paraphrase.run()} tickets paraphrased; saved to data/paraphrased.json")
     elif args.cmd == "models":
         from google import genai
 

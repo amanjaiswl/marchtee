@@ -332,11 +332,26 @@ def run(seed: int = 42) -> dict:
     reset_all()
     data = Generator(seed).generate()
     stats = write_to_db(data)
+    if seed == 42:  # re-apply the saved Gemini paraphrases (see paraphrase.py), if any
+        from . import paraphrase
+
+        with connect() as conn:
+            stats["paraphrased"] = paraphrase.apply(conn)
+    export()
+    return stats
+
+
+def export() -> None:
+    """Write the dataset as plain files too (handy for reviewers and other tools)."""
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "data" / "planted.json").write_text(json.dumps({"planted": PLANTED, "decoy": DECOY}, indent=2))
-    with open(ROOT / "data" / "tickets.jsonl", "w") as f:
-        for t in data["tickets"]:
-            f.write(json.dumps({"channel": t["channel"], "order_no": t["order_no"], "text": t["raw_text"],
-                                "created_at": t["created_at"].isoformat(), "gold_category": t["gold_category"],
-                                "gold_ask": t["gold_ask"]}) + "\n")
-    return stats
+    with connect() as conn, open(ROOT / "data" / "tickets.jsonl", "w") as f:
+        rows = conn.execute(
+            "select t.ext_id, t.channel, t.order_no, t.raw_text, t.created_at, g.category, g.customer_ask,"
+            " l.lot_code from tickets t join gold_labels g on g.ticket_id = t.id"
+            " left join production_lots l on l.id = g.lot_id order by t.id").fetchall()
+        for r in rows:
+            f.write(json.dumps({"id": r["ext_id"], "channel": r["channel"], "order_no": r["order_no"],
+                                "text": r["raw_text"], "created_at": r["created_at"].isoformat(),
+                                "gold_category": r["category"], "gold_ask": r["customer_ask"],
+                                "gold_lot": r["lot_code"]}, ensure_ascii=False) + "\n")

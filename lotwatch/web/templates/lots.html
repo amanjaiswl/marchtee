@@ -2,7 +2,7 @@
 {% block title %}Lots{% endblock %}
 {% block body %}
 <h1>Production lots</h1>
-<p class="sub">Complaints per 100 units shipped, by lot and issue. Darker means worse; outlined cells have an open incident. This is the view a QC lead would otherwise rebuild in Excel every week.</p>
+<p class="sub">Complaints per 100 units shipped, by lot and issue. Shading is relative within each column (each issue has its own normal rate); outlined cells have an open incident. This is the view a QC lead would otherwise rebuild in Excel every week.</p>
 <div class="card" style="overflow-x:auto">
   <table class="heat">
     <tr><th>Lot</th><th>Style</th><th>Dye house</th><th class="num">Units</th>
@@ -15,7 +15,7 @@
       <td class="num">{{ r.units }}</td>
       {% for c in cats %}
       {% set v = r.rates[c] %}
-      {% set a = (v / max_rate) if max_rate else 0 %}
+      {% set a = v / col_max[c] %}
       <td class="{{ 'flag' if (r.id, c) in flagged }}"
           style="background: color-mix(in srgb, var(--bad) {{ (a * 85) | round(0) }}%, transparent); {{ 'color: white;' if a > 0.55 }}">
         {{ '%.1f' % (100 * v) if v else '·' }}</td>

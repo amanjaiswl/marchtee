@@ -1,0 +1,16 @@
+# Optional: run against a regular Postgres instead of the embedded one.
+#   docker compose up -d
+#   echo 'DATABASE_URL=postgresql://lotwatch:lotwatch@localhost:5433/lotwatch' >> .env
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lotwatch
+      POSTGRES_PASSWORD: lotwatch
+      POSTGRES_DB: lotwatch
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
