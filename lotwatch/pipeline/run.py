@@ -5,6 +5,7 @@ import time
 
 from psycopg.types.json import Jsonb
 
+from ..catalog import QC_CATEGORIES
 from ..db import connect
 from ..llm.client import LLM, get_llm
 from . import detect, draft, extract, resolve
@@ -36,6 +37,8 @@ def run_pipeline(progress=print, llm: LLM | None = None) -> dict:
             for t, e, needs_review, _reasons in results:
                 link = resolve.resolve(conn, t, e)
                 resolved += link["lot_id"] is not None
+                if e.category in QC_CATEGORIES and link["lot_id"] is None:
+                    needs_review = True  # a quality complaint we can't trace needs a person
                 review += needs_review
                 conn.execute(
                     "insert into ticket_extractions(ticket_id,category,severity,customer_ask,style_code,colour,size,"

@@ -37,15 +37,18 @@ class RewriteBatch(BaseModel):
     results: list[Rewrite]
 
 
-def load() -> dict[str, str]:
+def load() -> dict[str, dict]:
+    """{ext_id: {"src": original template text, "text": rewrite}}"""
     return json.loads(PATH.read_text()) if PATH.exists() else {}
 
 
 def apply(conn) -> int:
-    rewrites = load()
+    """Apply rewrites only where the ticket still has the exact source text, so a
+    change to the generator can never pin a rewrite onto the wrong message."""
     n = 0
-    for ext_id, text in rewrites.items():
-        n += conn.execute("update tickets set raw_text = %s where ext_id = %s", (text, ext_id)).rowcount
+    for ext_id, rw in load().items():
+        n += conn.execute("update tickets set raw_text = %s where ext_id = %s and raw_text = %s",
+                          (rw["text"], ext_id, rw["src"])).rowcount
     return n
 
 
@@ -67,10 +70,10 @@ def run(fraction: float = 0.6, batch: int = 25) -> int:
             config=types.GenerateContentConfig(system_instruction=SYSTEM, response_mime_type="application/json",
                                                response_schema=RewriteBatch, temperature=1.0))
         out = resp.parsed if isinstance(resp.parsed, RewriteBatch) else RewriteBatch.model_validate_json(resp.text)
-        valid = {r["ext_id"] for r in chunk}
+        src = {r["ext_id"]: r["raw_text"] for r in chunk}
         for rw in out.results:
-            if rw.id in valid and rw.text.strip():
-                existing[rw.id] = rw.text.strip()
+            if rw.id in src and rw.text.strip():
+                existing[rw.id] = {"src": src[rw.id], "text": rw.text.strip()}
         PATH.write_text(json.dumps(existing, ensure_ascii=False, indent=0))
         print(f"paraphrased {min(i + batch, len(todo))}/{len(todo)}")
     with connect() as conn:

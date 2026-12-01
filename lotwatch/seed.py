@@ -262,7 +262,9 @@ class Generator:
         return {
             "channel": channel, "customer_name": order["customer_name"], "phone": phone,
             "order_no": order_no, "raw_text": self.render(cat, ask, ctx), "created_at": created,
-            "gold_category": cat, "gold_ask": ask,
+            # A question is a request for information. (Relabelled after rendering so the
+            # random stream, and therefore the dataset, stays identical.)
+            "gold_category": cat, "gold_ask": "info" if cat == "general_query" else ask,
             "gold_item": None if order_level else item, "gold_lot": None if order_level else item["lot"],
         }
 

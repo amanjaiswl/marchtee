@@ -145,6 +145,7 @@ def dedupe(cands: list[Candidate]) -> list[Candidate]:
 def upsert_incidents(conn, cands: list[Candidate]) -> tuple[list[int], list[int]]:
     new_ids, updated_ids = [], []
     for c in cands:
+        prev = conn.execute("select issues from incidents where key = %s", (c.incident_key,)).fetchone()
         row = conn.execute(
             "insert into incidents(key,scope,category,style_id,lot_id,colour,size,issues,units,rate,baseline,lift,"
             "p_value,ticket_ids) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
@@ -154,7 +155,10 @@ def upsert_incidents(conn, cands: list[Candidate]) -> tuple[list[int], list[int]
             " returning id, (xmax = 0) as inserted",
             (c.incident_key, c.scope, c.category, c.style_id, c.lot_id, c.colour, c.size, c.issues, c.units,
              c.rate, c.baseline, c.lift, c.p_value, c.ticket_ids)).fetchone()
-        (new_ids if row["inserted"] else updated_ids).append(row["id"])
+        if row["inserted"]:
+            new_ids.append(row["id"])
+        elif prev and prev["issues"] != c.issues:  # only re-explain when the evidence changed
+            updated_ids.append(row["id"])
     return new_ids, updated_ids
 
 

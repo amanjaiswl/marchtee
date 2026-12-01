@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # LLM. Without a key the pipeline falls back to a rule-based "fake" model so
     # the whole app still runs (and that baseline is what the eval compares against).
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"
     llm_mode: str = "auto"  # auto | gemini | fake
     extract_batch_size: int = 15
     llm_concurrency: int = 4

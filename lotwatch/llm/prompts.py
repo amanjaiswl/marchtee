@@ -6,7 +6,7 @@ import json
 from ..catalog import CATEGORIES, CUSTOMER_ASKS, STYLES
 
 EXTRACT_VERSION = "extract-v1"
-BRIEF_VERSION = "brief-v1"
+BRIEF_VERSION = "brief-v2"
 REPLY_VERSION = "reply-v1"
 
 _catalogue = "\n".join(
@@ -57,7 +57,9 @@ Write an incident brief:
 - Actions must be specific (which lot, which size, which SKU). Consider: hold unsold stock of the lot,
   shrinkage/GSM/colour-fastness retest of retained samples, size guide update, proactive outreach to affected buyers.
 - The QC note goes to the factory QC lead in Tiruppur: courteous, factual, numbered checks, ask for a reply by a date,
-  no blame. Sign it "Lot Watch, March Quality (Pune)".
+  no blame. Format it as a real email: greeting line, blank line, short context paragraph, blank line,
+  each numbered check on its own line, blank line, the reply-by request, then the signature
+  "Lot Watch, March Quality (Pune)" on its own line. Use \n line breaks.
 """
 
 

@@ -69,8 +69,11 @@ class GeminiLLM(LLM):
 
         kw = dict(system_instruction=system, response_mime_type="application/json",
                   response_schema=schema, temperature=0.2)
-        if not think and self.model.startswith("gemini-2.5-flash"):
-            kw["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        if not think:  # high-volume steps: keep reasoning short for latency and cost
+            if self.model.startswith("gemini-2.5"):
+                kw["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+            else:
+                kw["thinking_config"] = types.ThinkingConfig(thinking_level="low")
         return types.GenerateContentConfig(**kw)
 
     def _call(self, purpose, version, system, prompt, schema, run_id=None, think=False):

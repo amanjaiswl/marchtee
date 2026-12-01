@@ -46,7 +46,7 @@ def init_schema() -> None:
 def reset_all() -> None:
     with connect() as conn:
         conn.execute(
-            "drop table if exists gold_labels, eval_runs, llm_cache, llm_calls, pipeline_runs,"
+            "drop table if exists gold_labels, eval_runs, llm_calls, pipeline_runs,"
             " outbox, drafts, incidents, ticket_extractions, tickets, order_items, orders,"
             " production_lots, skus, styles cascade"
         )

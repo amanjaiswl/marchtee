@@ -93,7 +93,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 dl.kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 0; }
 dl.kv dt { color: var(--muted); font-size: 13px; }
 dl.kv dd { margin: 0; }
-textarea { width: 100%; min-height: 160px; font: 14px/1.5 inherit; font-family: inherit; padding: 10px; border-radius: 8px;
+textarea { width: 100%; min-height: 300px; font: 14px/1.5 inherit; font-family: inherit; padding: 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--panel); color: var(--ink); resize: vertical; }
 .policy { background: var(--ok-soft); border-radius: 10px; padding: 12px 14px; }
 .policy.no { background: var(--warn-soft); }
